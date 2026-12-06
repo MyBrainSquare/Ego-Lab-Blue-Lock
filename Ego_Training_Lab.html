@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ego Training Lab — Blue Lock Skill Programs</title>
+  <style>
+    /* =====================================================================
+       DESIGN SYSTEM & TOKENS (Self-contained, zero external dependencies)
+       ===================================================================== */
+    :root {
+      --bg-canvas: #090d16;
+      --bg-surface: #101726;
+      --bg-surface-elevated: #162035;
+      --bg-subtle: #0c121e;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-hairline: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+
+      /* Active Character Dynamic Theme Tokens */
+      --ego-primary: #2563eb;
+      --ego-bright: #38bdf8;
+      --ego-soft: rgba(37, 99, 235, 0.16);
+      --ego-glow: rgba(56, 189, 248, 0.28);
+      --ego-border: rgba(56, 189, 248, 0.45);
+      --ego-name-bg: #2563eb;
+      --ego-name-text: #ffffff;
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-display: "Arial Black", Impact, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 12% 0%, var(--ego-soft) 0%, transparent 45%),
+        radial-gradient(circle at 88% 12%, rgba(30, 41, 59, 0.55) 0%, transparent 50%);
+      transition: background-image 0.25s ease;
+    }
+
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--ego-bright);
+      outline-offset: 2px;
+    }
+
+    /* =====================================================================
+       LAYOUT SHELL
+       ===================================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 18px 14px 56px;
+    }
+
+    @media (min-width: 640px) {
+      .app-shell {
+        padding: 26px 22px 64px;
+      }
+    }
+
+    /* =====================================================================
+       HEADER & CUSTOMIZABLE COUNTDOWN TIMER
+       ===================================================================== */
+    .top-header {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding: 18px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(145deg, var(--bg-surface-elevated), var(--bg-surface));
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 960px) {
+      .top-header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 24px;
+      }
+    }
+
+    .brand-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ego-bright);
+      margin-bottom: 6px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ego-bright);
+      box-shadow: 0 0 10px var(--ego-bright);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 4vw, 2.25rem);
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      margin: 6px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      max-width: 56ch;
+    }
+
+    .timer-widget {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--ego-border);
+      min-width: min(100%, 360px);
+    }
+
+    .timer-widget.is-complete {
+      border-color: #f87171;
+      box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.25);
+    }
+
+    .timer-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .timer-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .timer-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .timer-display {
+      font-family: var(--font-mono);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--ego-bright);
+      letter-spacing: 0.04em;
+      line-height: 1.15;
+    }
+
+    .timer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-control {
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-control:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--ego-name-bg);
+      color: var(--ego-name-text);
+      box-shadow: 0 4px 14px var(--ego-glow);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--ego-bright);
+      color: var(--text-primary);
+    }
+
+    .timer-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface);
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .timer-progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--ego-bright);
+      transition: width 0.25s linear;
+    }
+
+    .timer-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-hairline);
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--ego-border);
+      color: var(--text-primary);
+    }
+
+    .preset-btn.is-active {
+      background: var(--ego-soft);
+      border-color: var(--ego-bright);
+      color: var(--ego-bright);
+    }
+
+    .timer-custom-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .time-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .time-input {
+      width: 58px;
+      min-height: 34px;
+      padding: 4px 7px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .timer-alert-banner {
+      display: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .timer-alert-banner.is-visible {
+      display: block;
+    }
+
+    /* =====================================================================
+       SKILL FILTER & PROGRESS SUMMARY STRIP
+       ===================================================================== */
+    .filter-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      margin-bottom: 18px;
+    }
+
+    .filter-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .filter-heading {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .overall-progress-text {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-pill {
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-hairline);
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--ego-border);
+      color: var(--text-primary);
+    }
+
+    .filter-pill.is-active {
+      background: var(--ego-soft);
+      border-color: var(--ego-bright);
+      color: var(--ego-bright);
+    }
+
+    /* =====================================================================
+       CHARACTER SELECTOR BAR
+       ===================================================================== */
+    .selector-section {
+      margin-bottom: 22px;
+    }
+
+    .selector-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .selector-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 960px) {
+      .selector-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    .char-selector-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 92px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      text-align: left;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .char-selector-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .char-selector-btn.is-selected {
+      background: var(--bg-surface-elevated);
+      border-color: var(--card-bright);
+      box-shadow: 0 0 0 2px var(--card-soft), var(--shadow-card);
+    }
+
+    .char-name-block {
+      display: inline-block;
+      background-color: var(--name-bg);
+      color: var(--name-text);
+      font-weight: 800;
+      font-size: 0.88rem;
+      line-height: 1.25;
+      padding: 5px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.01em;
+    }
+
+    .char-name-block--hero {
+      font-family: var(--font-display);
+      font-size: clamp(1.25rem, 3vw, 1.85rem);
+      padding: 7px 14px;
+      border-radius: 12px;
+      letter-spacing: 0.02em;
+    }
+
+    .char-card-footer {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .char-card-count {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    /* =====================================================================
+       ACTIVE CHARACTER BLUEPRINT
+       ===================================================================== */
+    .blueprint-card {
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, var(--bg-surface-elevated) 0%, var(--bg-surface) 100%);
+      border: 1px solid var(--ego-border);
+      box-shadow: var(--shadow-card);
+      padding: 18px;
+    }
+
+    @media (min-width: 640px) {
+      .blueprint-card {
+        padding: 26px;
+      }
+    }
+
+    .hero-block {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 22px;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-identity {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .role-tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--ego-soft);
+      color: var(--ego-bright);
+      border: 1px solid var(--ego-border);
+    }
+
+    .player-progress-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 190px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ego-bright);
+      transition: width 0.25s ease;
+    }
+
+    .progress-label {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ego-bright);
+      white-space: nowrap;
+    }
+
+    .archetype-line {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .ego-quote {
+      margin: 0;
+      padding: 10px 14px;
+      border-left: 3px solid var(--ego-bright);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      background: var(--ego-soft);
+      color: var(--text-secondary);
+      font-style: italic;
+      font-size: 0.9rem;
+    }
+
+    .blueprint-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 900px) {
+      .blueprint-grid {
+        grid-template-columns: 1.45fr 1fr;
+        align-items: start;
+      }
+    }
+
+    .section-box {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .section-box + .section-box {
+      margin-top: 16px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ego-bright);
+    }
+
+    /* =====================================================================
+       DRILL CHECKLIST CARDS
+       ===================================================================== */
+    .drill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .drill-item {
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      padding: 14px;
+      transition: border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .drill-item.is-complete {
+      border-color: var(--ego-border);
+      opacity: 0.82;
+    }
+
+    .drill-check-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .drill-checkbox {
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      margin-top: 2px;
+      accent-color: var(--ego-bright);
+      cursor: pointer;
+    }
+
+    .drill-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .drill-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .drill-skill-name {
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--text-primary);
+    }
+
+    .drill-item.is-complete .drill-skill-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .drill-category-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--ego-soft);
+      color: var(--ego-bright);
+    }
+
+    .drill-how-to {
+      margin: 4px 0 8px;
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+    }
+
+    .drill-solo-note {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border-left: 2px solid var(--ego-border);
+    }
+
+    .drill-solo-note strong {
+      color: var(--text-secondary);
+    }
+
+    /* =====================================================================
+       FOCUS AREAS, MASTERY CUES, SOLO ADAPTATION & CADENCE
+       ===================================================================== */
+    .cue-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cue-item {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .cue-item strong {
+      display: block;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+      font-size: 0.88rem;
+    }
+
+    .info-paragraph {
+      margin: 0;
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+    }
+
+    .empty-state {
+      padding: 22px;
+      text-align: center;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .status-toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 50;
+      max-width: min(92vw, 360px);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--ego-border);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-card);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .status-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header & Customizable Countdown Timer -->
+    <header class="top-header">
+      <div>
+        <div class="brand-eyebrow">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>Individualized Striker Conditioning</span>
+        </div>
+        <h1 class="brand-title">Ego Training Lab</h1>
+        <p class="brand-subtitle">
+          Signature skill progressions, solo &amp; tight-space drills, mastery cues, and weekly cadence for nine Blue Lock players.
+        </p>
+      </div>
+
+      <div id="timerWidget" class="timer-widget" aria-label="Countdown Drill Timer">
+        <div class="timer-top-row">
+          <div class="timer-meta">
+            <span class="timer-label">Countdown Drill Timer</span>
+            <span id="timerDisplay" class="timer-display">15:00</span>
+          </div>
+          <div class="timer-actions">
+            <button id="timerToggleBtn" type="button" class="btn-control btn-primary">Start</button>
+            <button id="timerResetBtn" type="button" class="btn-control btn-secondary">Reset</button>
+          </div>
+        </div>
+
+        <div class="timer-progress-track" aria-hidden="true">
+          <div id="timerProgressFill" class="timer-progress-fill"></div>
+        </div>
+
+        <div class="timer-presets" role="group" aria-label="Quick Duration Presets">
+          <button type="button" class="preset-btn" data-minutes="5">5m</button>
+          <button type="button" class="preset-btn" data-minutes="10">10m</button>
+          <button type="button" class="preset-btn is-active" data-minutes="15">15m</button>
+          <button type="button" class="preset-btn" data-minutes="25">25m</button>
+        </div>
+
+        <div class="timer-custom-row">
+          <label class="time-field" for="customMinutesInput">
+            <span>Min</span>
+            <input id="customMinutesInput" type="number" class="time-input" min="0" max="180" value="15" />
+          </label>
+          <label class="time-field" for="customSecondsInput">
+            <span>Sec</span>
+            <input id="customSecondsInput" type="number" class="time-input" min="0" max="59" value="0" />
+          </label>
+          <button id="applyCustomTimeBtn" type="button" class="btn-control btn-secondary">Set Time</button>
+        </div>
+
+        <div id="timerAlertBanner" class="timer-alert-banner" role="alert">
+          Time is up! Drill block complete—reset or pick a new duration for your next rep.
+        </div>
+      </div>
+    </header>
+
+    <!-- Skill Filter & Completion Summary -->
+    <section class="filter-panel" aria-label="Skill Filter and Progress">
+      <div class="filter-top-row">
+        <span class="filter-heading">Filter Drills by Skill Focus</span>
+        <span id="overallProgressText" class="overall-progress-text">0 / 0 drills completed</span>
+      </div>
+      <div id="skillFilterBar" class="filter-pills" role="group" aria-label="Skill Categories"></div>
+    </section>
+
+    <!-- Character Selector Bar -->
+    <section class="selector-section" aria-label="Character Selector">
+      <div id="characterSelectorBar" class="selector-grid"></div>
+    </section>
+
+    <!-- Active Character Blueprint -->
+    <main id="blueprintContainer" class="blueprint-card" aria-live="polite"></main>
+  </div>
+
+  <div id="statusToast" class="status-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ===================================================================
+         CHARACTER DATA (9 Blue Lock Characters)
+         Eye colors:
+         1. Yoichi Isagi (#2563eb, white text)
+         2. Meguru Bachira (#eab308, #111827 dark text)
+         3. Rin Itoshi (#10b981, #06281e dark text)
+         4. Shoei Barou (#dc2626, white text)
+         5. Hyoma Chigiri (#ef4444, white text)
+         6. Seishiro Nagi (#94a3b8, #0f172a dark text)
+         7. Reo Mikage (#6d28d9, white text)
+         8. Ryusei Shidou (#ec4899, white text)
+         9. Rensuke Kunigami (#ea580c, white text)
+         =================================================================== */
+      const CHARACTERS = [
+        {
+          id: "isagi",
+          name: "Yoichi Isagi",
+          role: "Central Striker / Shadow Forward",
+          archetype: "Spatial Vision & Off-Ball Timing",
+          quote: "Read every moving piece on the pitch before the ball reaches your feet.",
+          theme: {
+            primary: "#2563eb",
+            bright: "#38bdf8",
+            soft: "rgba(37, 99, 235, 0.16)",
+            glow: "rgba(56, 189, 248, 0.28)",
+            border: "rgba(56, 189, 248, 0.45)",
+            nameBg: "#2563eb",
+            nameText: "#ffffff"
+          },
+          soloAdaptation: "Use a rebound wall or cones in a 6x6m yard: scan behind your shoulder before every rebound, check into open pockets, and strike first-time volleys or low driven finishes without taking an extra touch.",
+          masteryCues: "Head up before receiving; plant foot beside the ball; strike cleanly through the center-lower hemisphere on one touch.",
+          cadence: "4 sessions/week · 35–45 mins each: 2 vision/off-ball scan days, 1 direct finishing day, 1 low-intensity video/walkthrough day.",
+          focusAreas: [
+            {
+              title: "360-Degree Shoulder Scanning",
+              detail: "Glance over both shoulders before receiving or when opponents shift weight so you map open lanes early."
+            },
+            {
+              title: "Blind-Spot Timing",
+              detail: "Hold your run behind defenders' sightlines and burst into vacated space right as the pass starts."
+            },
+            {
+              title: "First-Time Direct Strikes",
+              detail: "Keep your plant foot steady and strike cleanly on one touch without stopping the ball first."
+            }
+          ],
+          drills: [
+            {
+              id: "isagi-d1",
+              skill: "Off-Ball Blind-Spot Entry",
+              category: "Vision & Off-Ball",
+              howTo: "Set 4 cones around a central marker. Jog around the outside, check over your shoulder every 2–3 seconds, then sprint into the open lane to receive a rebound pass.",
+              solo: "Bounce the ball off a wall at an angle, scan behind you while it travels, and step into the return ball."
+            },
+            {
+              id: "isagi-d2",
+              skill: "Direct First-Time Finishing",
+              category: "Shooting & Finishing",
+              howTo: "Receive a firm pass at ankle or hip height and hit a crisp one-touch shot toward a target corner without taking a controlling touch first.",
+              solo: "Firmly pass against a rebound board or wall and strike the return cleanly with inside or laces."
+            },
+            {
+              id: "isagi-d3",
+              skill: "Late-Box Arrival",
+              category: "Vision & Off-Ball",
+              howTo: "Hold position near the edge of the penalty area while simulated defenders collapse centrally, then time a late burst into the cutback zone.",
+              solo: "Time a 10-meter acceleration after a wall rebound to arrive right as the ball crosses the cone line."
+            }
+          ]
+        },
+        {
+          id: "bachira",
+          name: "Meguru Bachira",
+          role: "Winger / Attacking Midfielder",
+          archetype: "Monster Dribbling & Unpredictable Touch",
+          quote: "Follow your own rhythm and make defenders guess a step too late.",
+          theme: {
+            primary: "#eab308",
+            bright: "#facc15",
+            soft: "rgba(234, 179, 8, 0.16)",
+            glow: "rgba(250, 204, 21, 0.28)",
+            border: "rgba(250, 204, 21, 0.45)",
+            nameBg: "#eab308",
+            nameText: "#111827"
+          },
+          soloAdaptation: "In a small hallway, driveway, or 5x5m patch, dribble slowly with soft outside/inside touches to bait a cone, then snap a sharp body feint and burst past.",
+          masteryCues: "Soft ankle tension on turns; sell direction with hips and eyes; accelerate only on the exit touch.",
+          cadence: "4–5 sessions/week · 30–40 mins each: short, high-focus rhythm & feint blocks so footwork stays crisp and unhurried.",
+          focusAreas: [
+            {
+              title: "Cadence & Tempo Shifts",
+              detail: "Alternate unhurried, rhythmic touches with sudden explosive pushes rather than running at one flat speed."
+            },
+            {
+              title: "Upper-Body & Hip Sell",
+              detail: "Commit your eyes, chest, and hip angle to a fake direction so defenders shift weight early."
+            },
+            {
+              title: "Close Control in Tight Spaces",
+              detail: "Keep the ball within one step so you can pivot or slip a pass out of pressure."
+            }
+          ],
+          drills: [
+            {
+              id: "bachira-d1",
+              skill: "Rhythmic Tempo-Change Dribble",
+              category: "Dribbling & Control",
+              howTo: "Weave through 5 cones using a steady two-beat rhythm, slow down near the middle cone, and explode out of the final cone.",
+              solo: "Use household cones or water bottles in a small space and focus on snapping speed only on exit."
+            },
+            {
+              id: "bachira-d2",
+              skill: "Hip-Drop & Stepover Exit",
+              category: "Dribbling & Control",
+              howTo: "Approach a cone at medium pace, drop your shoulder and step over to sell one side, then push the ball past the opposite side.",
+              solo: "Practice 3 sets of 8 reps per foot in front of a window or mirror to check body sell."
+            },
+            {
+              id: "bachira-d3",
+              skill: "Inside-Outside Micro-Slalom",
+              category: "First Touch & Control",
+              howTo: "Shift the ball rapidly between outside and inside of both feet inside a tight 3x3m box while keeping your head up.",
+              solo: "Perform 45-second intervals in a narrow space without knocking over markers."
+            }
+          ]
+        },
+        {
+          id: "rin",
+          name: "Rin Itoshi",
+          role: "Center Forward / Attacking Playmaker",
+          archetype: "Puppet Control & Precision Shot Architecture",
+          quote: "Force opponents into your duel, win the matchup cleanly, and punish every gap.",
+          theme: {
+            primary: "#10b981",
+            bright: "#34d399",
+            soft: "rgba(16, 185, 129, 0.16)",
+            glow: "rgba(52, 211, 153, 0.28)",
+            border: "rgba(52, 211, 153, 0.45)",
+            nameBg: "#10b981",
+            nameText: "#06281e"
+          },
+          soloAdaptation: "Set up target markers on a goal or wall. Practice sharp directional first touches, balanced shielding, and curling or driven shots with calm composure.",
+          masteryCues: "Locked striking ankle; clean follow-through toward target; low center of gravity during turns.",
+          cadence: "4 sessions/week · 45 mins each: 2 precision shooting & curl days, 1 shielding/turn day, 1 tactical decision day.",
+          focusAreas: [
+            {
+              title: "Duel Control & Balance",
+              detail: "Stay low, protect the ball with your body angle, and draw defenders out of position before striking."
+            },
+            {
+              title: "Curved & Placed Ball Striking",
+              detail: "Sweep across the ball with a locked ankle and clean follow-through to bend shots around obstacles."
+            },
+            {
+              title: "Composure Under Pressure",
+              detail: "Keep breathing steady and mechanics exact even when legs feel fatigued at the end of a set."
+            }
+          ],
+          drills: [
+            {
+              id: "rin-d1",
+              skill: "Curled Corner Finishing",
+              category: "Shooting & Finishing",
+              howTo: "Angle your approach 25–35 degrees off-center and curl the ball with the inside or outside of your foot toward the far target.",
+              solo: "Aim at two small cones or markers on a wall from varying angles and track accuracy out of 10."
+            },
+            {
+              id: "rin-d2",
+              skill: "Shield-and-Pivot Turn",
+              category: "Dribbling & Control",
+              howTo: "Receive with your back to a marker, absorb contact with a wide base, and pivot sharply to face goal with the ball controlled.",
+              solo: "Rebound the ball to yourself, set a firm body shield, and turn cleanly in two touches."
+            },
+            {
+              id: "rin-d3",
+              skill: "Precision Driven Pass-to-Shot",
+              category: "Shooting & Finishing",
+              howTo: "Snap a crisp pass into a narrow gate, set your stride, and place a low shot into a designated corner.",
+              solo: "Pass to a wall rebounder, take one touch to set the angle, and finish accurately."
+            }
+          ]
+        },
+        {
+          id: "barou",
+          name: "Shoei Barou",
+          role: "Power Striker / Winger",
+          archetype: "Predator Spot & Explosive Cut-Ins",
+          quote: "Take the shot when they expect you to yield—own the box with power.",
+          theme: {
+            primary: "#dc2626",
+            bright: "#f87171",
+            soft: "rgba(220, 38, 38, 0.16)",
+            glow: "rgba(248, 113, 113, 0.28)",
+            border: "rgba(248, 113, 113, 0.45)",
+            nameBg: "#dc2626",
+            nameText: "#ffffff"
+          },
+          soloAdaptation: "Work in a compact yard or driveway on hard stop-start chops and explosive power shots into a rebound wall or net, keeping your torso upright and powerful.",
+          masteryCues: "Short braking steps before cutting; torso slightly over the ball on power shots; decisive release.",
+          cadence: "4 sessions/week · 40 mins each: 2 cut-in & finishing sessions, 1 deceleration/power day, 1 active recovery day.",
+          focusAreas: [
+            {
+              title: "Sharp Chop & Cut-In Mechanics",
+              detail: "Brake hard and chop the ball diagonally inward to open a clean shooting lane."
+            },
+            {
+              title: "Controlled Shot Power",
+              detail: "Drive through the ball with a firm ankle and lean slightly over the ball so power stays low and accurate."
+            },
+            {
+              title: "Assertive Final-Third Intent",
+              detail: "Attack shooting pockets decisively with confidence and zero hesitation."
+            }
+          ],
+          drills: [
+            {
+              id: "barou-d1",
+              skill: "Chop Cut-In & Power Strike",
+              category: "Shooting & Finishing",
+              howTo: "Drive down a lane, execute a sharp inside/outside chop cut to shift angles, and fire a firm shot at target.",
+              solo: "Dribble 8 meters toward a marker, chop inside in a tight space, and strike cleanly against a wall or net."
+            },
+            {
+              id: "barou-d2",
+              skill: "Deceleration-to-Burst Sprint",
+              category: "Pace & Power",
+              howTo: "Sprint hard for 10 meters, brake sharply into a low athletic stance, and immediately accelerate again.",
+              solo: "Mark a 10m lane with two cones; focus on short braking steps so you stay balanced."
+            },
+            {
+              id: "barou-d3",
+              skill: "Tight-Space Laces Drive",
+              category: "Shooting & Finishing",
+              howTo: "Take a controlling touch forward at the edge of the zone and unleash a compact, powerful strike.",
+              solo: "Set up 5–6 meters from a rebound board and focus on clean contact without swinging wildly."
+            }
+          ]
+        },
+        {
+          id: "chigiri",
+          name: "Hyoma Chigiri",
+          role: "Winger / Wide Forward",
+          archetype: "44-Panther Acceleration & Sprint Mechanics",
+          quote: "Turn raw speed into a weapon—stay balanced at full tilt and strike on the run.",
+          theme: {
+            primary: "#ef4444",
+            bright: "#f87171",
+            soft: "rgba(239, 68, 68, 0.16)",
+            glow: "rgba(248, 113, 113, 0.28)",
+            border: "rgba(248, 113, 113, 0.45)",
+            nameBg: "#ef4444",
+            nameText: "#ffffff"
+          },
+          soloAdaptation: "Use a straight stretch of field, park path, or driveway for sprint mechanics, high-speed touch pushes, and angled finishes—prioritizing smooth hamstring and calf warm-ups.",
+          masteryCues: "Forward drive early, tall posture at top speed; punchy arm swing; full recovery between sprints.",
+          cadence: "3–4 sessions/week · 35–45 mins each: 2 sprint/speed days with full rest intervals, 1 angled finishing day, 1 mobility day.",
+          focusAreas: [
+            {
+              title: "Sprint Posture & Drive Phase",
+              detail: "Lean forward out of the first few steps with aggressive arm drive, then rise tall into top speed."
+            },
+            {
+              title: "Ball Control at High Speed",
+              detail: "Push the ball slightly ahead into open space without losing stride length or balance."
+            },
+            {
+              title: "Angled Finishing at Pace",
+              detail: "Adjust your final stride smoothly so your shot stays on target despite high momentum."
+            }
+          ],
+          drills: [
+            {
+              id: "chigiri-d1",
+              skill: "20m Wing Sprint & Touch Push",
+              category: "Pace & Power",
+              howTo: "Push the ball ahead into open space and sprint 20 meters while keeping the ball within stride reach.",
+              solo: "Run 6–8 controlled sprints on grass or turf with full rest between reps to keep sprint quality high."
+            },
+            {
+              id: "chigiri-d2",
+              skill: "44-Degree Angled Strike",
+              category: "Shooting & Finishing",
+              howTo: "Attack down a wide angle toward the box and strike across or near-post while controlling forward momentum.",
+              solo: "Set a cone at an acute angle to your target and practice placing shots without leaning back."
+            },
+            {
+              id: "chigiri-d3",
+              skill: "A-Skip & Elastic Cadence",
+              category: "Pace & Power",
+              howTo: "Perform rhythmic A-skips and quick ground-contact bounds to build springiness and running form.",
+              solo: "Do 3 sets of 15 meters before ball work as part of your dynamic warm-up."
+            }
+          ]
+        },
+        {
+          id: "nagi",
+          name: "Seishiro Nagi",
+          role: "Striker / Attacking Forward",
+          archetype: "First-Touch Trap & Zero-to-Hero Control",
+          quote: "Kill the ball's speed in one touch and make the impossible look calm.",
+          theme: {
+            primary: "#94a3b8",
+            bright: "#cbd5e1",
+            soft: "rgba(148, 163, 184, 0.16)",
+            glow: "rgba(203, 213, 225, 0.25)",
+            border: "rgba(203, 213, 225, 0.42)",
+            nameBg: "#94a3b8",
+            nameText: "#0f172a"
+          },
+          soloAdaptation: "Ideal for solo training in a small yard or room: toss or loft the ball up at varying heights and practice deadening its bounce right at your feet.",
+          masteryCues: "Withdraw the receiving surface slightly on impact; keep shoulders relaxed; set up the next action in one move.",
+          cadence: "4–5 sessions/week · 25–35 mins each: daily short touch-trapping reps with zero rush.",
+          focusAreas: [
+            {
+              title: "Cushioning & Retracting on Impact",
+              detail: "Withdraw your receiving foot, thigh, or chest slightly as the ball arrives to absorb all momentum."
+            },
+            {
+              title: "Relaxed Body Tension",
+              detail: "Avoid stiff muscles when trapping; soft joints let the ball drop dead in your control zone."
+            },
+            {
+              title: "Trap-to-Finish Economy",
+              detail: "Use minimal movement so your first touch immediately sets up a clean shot or turn."
+            }
+          ],
+          drills: [
+            {
+              id: "nagi-d1",
+              skill: "Dead-Ball Cushion Trap",
+              category: "First Touch & Control",
+              howTo: "Loft the ball high or receive a lobbed pass and cushion it with the inside or laces so it drops dead at your feet.",
+              solo: "Toss the ball waist-to-head height yourself and aim to keep every trap within a tight circle."
+            },
+            {
+              id: "nagi-d2",
+              skill: "Chest & Thigh Soft Control",
+              category: "First Touch & Control",
+              howTo: "Absorb an incoming lofted ball on your chest or thigh by giving slightly with the ball, letting it drop to your feet.",
+              solo: "Throw the ball gently against a wall or fence to rebound upward and cushion with chest or thigh."
+            },
+            {
+              id: "nagi-d3",
+              skill: "One-Touch Set & Snap Finish",
+              category: "Shooting & Finishing",
+              howTo: "Cushion a dropping ball to set your shooting angle, then finish cleanly before it bounces away.",
+              solo: "Self-toss at a slight angle, cushion once, and place a controlled finish at a target."
+            }
+          ]
+        },
+        {
+          id: "reo",
+          name: "Reo Mikage",
+          role: "Central Midfielder / Box-to-Box Playmaker",
+          archetype: "Chameleon Versatility & All-Around Mastery",
+          quote: "Study how every skill works, adapt to what the game needs, and link the pitch.",
+          theme: {
+            primary: "#6d28d9",
+            bright: "#a78bfa",
+            soft: "rgba(109, 40, 217, 0.16)",
+            glow: "rgba(167, 139, 250, 0.28)",
+            border: "rgba(167, 139, 250, 0.45)",
+            nameBg: "#6d28d9",
+            nameText: "#ffffff"
+          },
+          soloAdaptation: "Rotate through short passing, turns, and tight touches in a compact space, focusing on clean mechanics across multiple roles.",
+          masteryCues: "Open hips on reception; match pass weight to distance; keep technique clean when switching tasks.",
+          cadence: "4 sessions/week · 45 mins each: 2 multi-skill circuit days, 1 passing/turning day, 1 stamina/tempo day.",
+          focusAreas: [
+            {
+              title: "Technical Adaptability",
+              detail: "Break down any movement into posture, footwork, and timing before trying to speed it up."
+            },
+            {
+              title: "Weight & Direction of Passes",
+              detail: "Match pass pace to the distance and play cleanly toward your target."
+            },
+            {
+              title: "Box-to-Box Stamina & Poise",
+              detail: "Maintain crisp ball touches even when shifting between movement blocks."
+            }
+          ],
+          drills: [
+            {
+              id: "reo-d1",
+              skill: "Directional Switch & Turn",
+              category: "First Touch & Control",
+              howTo: "Receive a pass, open your body across the line, and play a firm pass to a distant target marker.",
+              solo: "Alternate between tight inside-foot turns and crisp passes against a sturdy wall or rebounder."
+            },
+            {
+              id: "reo-d2",
+              skill: "Multi-Skill Circuit Rotation",
+              category: "Vision & Off-Ball",
+              howTo: "Combine 2 cone weaves, a quick scan, a crisp pass, and a controlled finish in one continuous sequence.",
+              solo: "Set up 4 small stations in a backyard or yard space and rotate smoothly without rushing sloppy touches."
+            },
+            {
+              id: "reo-d3",
+              skill: "Tempo Control Under Fatigue",
+              category: "Pace & Power",
+              howTo: "Perform 60 seconds of steady shuttle movements, then immediately complete 6 accurate passes into target gates.",
+              solo: "Use the countdown timer for 1-minute work blocks and focus on clean mechanics right after."
+            }
+          ]
+        },
+        {
+          id: "shidou",
+          name: "Ryusei Shidou",
+          role: "Center Forward / Instinctive Finisher",
+          archetype: "Penalty-Box Instinct & Acrobatic Finishing",
+          quote: "React in a flash inside the box—turn awkward angles into explosive goals.",
+          theme: {
+            primary: "#ec4899",
+            bright: "#f472b6",
+            soft: "rgba(236, 72, 153, 0.16)",
+            glow: "rgba(244, 114, 182, 0.28)",
+            border: "rgba(244, 114, 182, 0.45)",
+            nameBg: "#ec4899",
+            nameText: "#ffffff"
+          },
+          soloAdaptation: "Focus safely on reaction bursts, low-to-mid volleys, and core/hip coordination on soft grass or turf—never attempt risky flips without proper space and coaching.",
+          masteryCues: "Stay on the balls of your feet; brace your core before striking; commit to your target early.",
+          cadence: "4 sessions/week · 35–40 mins each: 2 reaction & volley days, 1 core/hip stability day, 1 recovery/mobility day.",
+          focusAreas: [
+            {
+              title: "First-Step Reaction Speed",
+              detail: "Stay on the balls of your feet inside the box so you react the instant the ball deflects or crosses."
+            },
+            {
+              title: "Core Stability & Balance",
+              detail: "Engage your core to stay balanced when striking balls off-balance or slightly airborne."
+            },
+            {
+              title: "Decisive Box Finishing",
+              detail: "Pick a spot early and strike decisively rather than overthinking tight spaces."
+            }
+          ],
+          drills: [
+            {
+              id: "shidou-d1",
+              skill: "Reaction Burst Inside the Zone",
+              category: "Vision & Off-Ball",
+              howTo: "Start relaxed on your toes; on a visual or audio cue, burst 6 meters to attack a target zone.",
+              solo: "Have a partner roll or drop a ball unpredictably, or use a timer alert to trigger a 6m burst."
+            },
+            {
+              id: "shidou-d2",
+              skill: "Controlled Volley & Half-Volley",
+              category: "Shooting & Finishing",
+              howTo: "Time your swing as the ball bounces or drops near knee-to-waist height, keeping your core braced.",
+              solo: "Bounce the ball softly on grass or turf and strike controlled half-volleys toward a target."
+            },
+            {
+              id: "shidou-d3",
+              skill: "Hip-Drive & Core Stability",
+              category: "Pace & Power",
+              howTo: "Practice rotational core stability, side planks, and controlled lateral bounds to support explosive strikes.",
+              solo: "Do 3 rounds of 30s side planks per side and lateral bounds before ball finishing."
+            }
+          ]
+        },
+        {
+          id: "kunigami",
+          name: "Rensuke Kunigami",
+          role: "Center Forward / Wide Striker",
+          archetype: "Power Frame, Weak-Foot Cannon & Workrate",
+          quote: "Build unshakeable strength, sharpen your left foot into a weapon, and outwork everyone.",
+          theme: {
+            primary: "#ea580c",
+            bright: "#fb923c",
+            soft: "rgba(234, 88, 12, 0.16)",
+            glow: "rgba(251, 146, 60, 0.28)",
+            border: "rgba(251, 146, 60, 0.45)",
+            nameBg: "#ea580c",
+            nameText: "#ffffff"
+          },
+          soloAdaptation: "Great for solo sessions: dedicate focused reps to left-foot striking, squats or lunges for leg drive, and steady conditioning runs at a consistent pace.",
+          masteryCues: "Plant foot beside the ball; lock the striking ankle; keep knees aligned and posture tall when tired.",
+          cadence: "4 sessions/week · 45 mins each: 2 weak-foot & finishing days, 1 strength-to-strike day, 1 steady endurance day.",
+          focusAreas: [
+            {
+              title: "Left-Foot Power & Accuracy",
+              detail: "Train your left foot deliberately so it matches your shooting confidence and strike quality."
+            },
+            {
+              title: "Lower-Body Strength & Stability",
+              detail: "Strong legs power both shots and shoulder-to-shoulder battles."
+            },
+            {
+              title: "Relentless Workrate",
+              detail: "Keep posture upright and form clean even when legs feel heavy late in a session."
+            }
+          ],
+          drills: [
+            {
+              id: "kunigami-d1",
+              skill: "Left-Foot Driven Strike",
+              category: "Shooting & Finishing",
+              howTo: "Step with your right foot beside the ball and strike firmly with your left foot toward a target.",
+              solo: "Take 15–20 focused left-footed strikes from a short distance, prioritizing clean contact first."
+            },
+            {
+              id: "kunigami-d2",
+              skill: "Strength-to-Strike Superset",
+              category: "Pace & Power",
+              howTo: "Complete 6 bodyweight split squats or squats per leg, then immediately take 3 controlled shots.",
+              solo: "Perform the superset in a yard or field with full control and proper knee alignment."
+            },
+            {
+              id: "kunigami-d3",
+              skill: "Endurance Box-to-Box Runs",
+              category: "First Touch & Control",
+              howTo: "Run steady tempo intervals between markers with a short ball dribble at each turn.",
+              solo: "Set two markers 25 meters apart and run controlled intervals to build aerobic stamina."
+            }
+          ]
+        }
+      ];
+
+      const STORAGE_KEY = "ego_training_lab_countdown_v1";
+      const DEFAULT_DURATION_SECONDS = 15 * 60; // 15:00 default
+
+      /* ===================================================================
+         APPLICATION STATE & PERSISTENCE
+         =================================================================== */
+      const state = {
+        selectedCharacterId: CHARACTERS[0].id,
+        selectedCategory: "All",
+        completedDrillIds: [],
+        initialDurationSeconds: DEFAULT_DURATION_SECONDS,
+        remainingSeconds: DEFAULT_DURATION_SECONDS,
+        timerRunning: false,
+        timerFinished: false
+      };
+
+      let timerIntervalId = null;
+      let toastTimeoutId = null;
+
+      function loadSavedState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return;
+
+          if (
+            typeof parsed.selectedCharacterId === "string" &&
+            CHARACTERS.some(function (c) { return c.id === parsed.selectedCharacterId; })
+          ) {
+            state.selectedCharacterId = parsed.selectedCharacterId;
+          }
+          if (typeof parsed.selectedCategory === "string") {
+            state.selectedCategory = parsed.selectedCategory;
+          }
+          if (Array.isArray(parsed.completedDrillIds)) {
+            state.completedDrillIds = parsed.completedDrillIds.filter(function (id) {
+              return typeof id === "string";
+            });
+          }
+          if (
+            typeof parsed.initialDurationSeconds === "number" &&
+            Number.isFinite(parsed.initialDurationSeconds) &&
+            parsed.initialDurationSeconds > 0
+          ) {
+            state.initialDurationSeconds = Math.min(180 * 60, Math.floor(parsed.initialDurationSeconds));
+          }
+          if (
+            typeof parsed.remainingSeconds === "number" &&
+            Number.isFinite(parsed.remainingSeconds) &&
+            parsed.remainingSeconds >= 0
+          ) {
+            state.remainingSeconds = Math.min(state.initialDurationSeconds, Math.floor(parsed.remainingSeconds));
+          } else {
+            state.remainingSeconds = state.initialDurationSeconds;
+          }
+          state.timerFinished = state.remainingSeconds === 0 && state.initialDurationSeconds > 0;
+        } catch (err) {
+          state.completedDrillIds = [];
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              selectedCharacterId: state.selectedCharacterId,
+              selectedCategory: state.selectedCategory,
+              completedDrillIds: state.completedDrillIds,
+              initialDurationSeconds: state.initialDurationSeconds,
+              remainingSeconds: state.remainingSeconds
+            })
+          );
+        } catch (err) {
+          // Ignore storage quota / privacy restrictions
+        }
+      }
+
+      function showToast(message) {
+        try {
+          const toast = document.getElementById("statusToast");
+          if (!toast) return;
+          toast.textContent = message;
+          toast.classList.add("is-visible");
+          if (toastTimeoutId) {
+            window.clearTimeout(toastTimeoutId);
+          }
+          toastTimeoutId = window.setTimeout(function () {
+            toast.classList.remove("is-visible");
+          }, 2200);
+        } catch (err) {
+          // No-op
+        }
+      }
+
+      /* ===================================================================
+         THEME & DOM HELPERS
+         =================================================================== */
+      function getActiveCharacter() {
+        return (
+          CHARACTERS.find(function (char) {
+            return char.id === state.selectedCharacterId;
+          }) || CHARACTERS[0]
+        );
+      }
+
+      function applyCharacterTheme(char) {
+        const root = document.documentElement;
+        root.style.setProperty("--ego-primary", char.theme.primary);
+        root.style.setProperty("--ego-bright", char.theme.bright);
+        root.style.setProperty("--ego-soft", char.theme.soft);
+        root.style.setProperty("--ego-glow", char.theme.glow);
+        root.style.setProperty("--ego-border", char.theme.border);
+        root.style.setProperty("--ego-name-bg", char.theme.nameBg);
+        root.style.setProperty("--ego-name-text", char.theme.nameText);
+      }
+
+      function getAllCategories() {
+        const set = new Set(["All"]);
+        CHARACTERS.forEach(function (char) {
+          char.drills.forEach(function (drill) {
+            set.add(drill.category);
+          });
+        });
+        return Array.from(set);
+      }
+
+      function getTotalDrillCount() {
+        return CHARACTERS.reduce(function (sum, char) {
+          return sum + char.drills.length;
+        }, 0);
+      }
+
+      function isDrillCompleted(drillId) {
+        return state.completedDrillIds.indexOf(drillId) !== -1;
+      }
+
+      function toggleDrillCompletion(drillId) {
+        const idx = state.completedDrillIds.indexOf(drillId);
+        let nowDone = false;
+        if (idx === -1) {
+          state.completedDrillIds.push(drillId);
+          nowDone = true;
+        } else {
+          state.completedDrillIds.splice(idx, 1);
+          nowDone = false;
+        }
+        saveState();
+        renderAll();
+        showToast(nowDone ? "Drill marked completed" : "Drill marked incomplete");
+      }
+
+      /* ===================================================================
+         CUSTOMIZABLE COUNTDOWN TIMER LOGIC
+         =================================================================== */
+      function formatCountdown(totalSec) {
+        const safe = Math.max(0, Math.floor(totalSec));
+        const mins = Math.floor(safe / 60);
+        const secs = safe % 60;
+        const mm = mins < 10 ? "0" + mins : String(mins);
+        const ss = secs < 10 ? "0" + secs : String(secs);
+        return mm + ":" + ss;
+      }
+
+      function syncCustomInputsFromInitial() {
+        const minInput = document.getElementById("customMinutesInput");
+        const secInput = document.getElementById("customSecondsInput");
+        const mins = Math.floor(state.initialDurationSeconds / 60);
+        const secs = state.initialDurationSeconds % 60;
+        if (minInput) minInput.value = String(mins);
+        if (secInput) secInput.value = String(secs);
+      }
+
+      function renderTimer() {
+        const displayEl = document.getElementById("timerDisplay");
+        const toggleBtn = document.getElementById("timerToggleBtn");
+        const progressEl = document.getElementById("timerProgressFill");
+        const widgetEl = document.getElementById("timerWidget");
+        const alertEl = document.getElementById("timerAlertBanner");
+        const presetButtons = document.querySelectorAll(".preset-btn");
+
+        if (displayEl) {
+          displayEl.textContent = formatCountdown(state.remainingSeconds);
+        }
+
+        if (toggleBtn) {
+          toggleBtn.textContent = state.timerRunning ? "Pause" : "Start";
+        }
+
+        if (progressEl) {
+          const pct =
+            state.initialDurationSeconds > 0
+              ? Math.max(0, Math.min(100, (state.remainingSeconds / state.initialDurationSeconds) * 100))
+              : 0;
+          progressEl.style.width = pct.toFixed(1) + "%";
+        }
+
+        if (widgetEl) {
+          widgetEl.classList.toggle("is-complete", state.timerFinished);
+        }
+
+        if (alertEl) {
+          alertEl.classList.toggle("is-visible", state.timerFinished);
+        }
+
+        const activePresetMins =
+          state.initialDurationSeconds % 60 === 0 ? state.initialDurationSeconds / 60 : -1;
+
+        presetButtons.forEach(function (btn) {
+          const btnMins = Number(btn.getAttribute("data-minutes"));
+          btn.classList.toggle("is-active", btnMins === activePresetMins);
+        });
+      }
+
+      function stopTimerInterval() {
+        state.timerRunning = false;
+        if (timerIntervalId) {
+          window.clearInterval(timerIntervalId);
+          timerIntervalId = null;
+        }
+      }
+
+      function setCountdownDurationSeconds(totalSeconds) {
+        const clamped = Math.max(1, Math.min(180 * 60, Math.floor(totalSeconds)));
+        stopTimerInterval();
+        state.initialDurationSeconds = clamped;
+        state.remainingSeconds = clamped;
+        state.timerFinished = false;
+        syncCustomInputsFromInitial();
+        saveState();
+        renderTimer();
+        showToast("Countdown set to " + formatCountdown(clamped));
+      }
+
+      function toggleTimer() {
+        if (state.timerRunning) {
+          stopTimerInterval();
+          saveState();
+          renderTimer();
+          return;
+        }
+
+        if (state.remainingSeconds <= 0) {
+          state.remainingSeconds = state.initialDurationSeconds > 0 ? state.initialDurationSeconds : DEFAULT_DURATION_SECONDS;
+        }
+
+        state.timerFinished = false;
+        state.timerRunning = true;
+        stopTimerInterval();
+        state.timerRunning = true;
+
+        timerIntervalId = window.setInterval(function () {
+          if (state.remainingSeconds > 1) {
+            state.remainingSeconds -= 1;
+            renderTimer();
+            if (state.remainingSeconds % 5 === 0) {
+              saveState();
+            }
+          } else {
+            state.remainingSeconds = 0;
+            state.timerFinished = true;
+            stopTimerInterval();
+            saveState();
+            renderTimer();
+            showToast("Countdown complete!");
+          }
+        }, 1000);
+
+        renderTimer();
+      }
+
+      function resetTimer() {
+        stopTimerInterval();
+        state.remainingSeconds = state.initialDurationSeconds;
+        state.timerFinished = false;
+        saveState();
+        renderTimer();
+        showToast("Timer reset to " + formatCountdown(state.initialDurationSeconds));
+      }
+
+      function applyCustomTime() {
+        const minInput = document.getElementById("customMinutesInput");
+        const secInput = document.getElementById("customSecondsInput");
+        const rawMins = minInput ? parseInt(minInput.value, 10) : 0;
+        const rawSecs = secInput ? parseInt(secInput.value, 10) : 0;
+
+        const mins = Number.isFinite(rawMins) && rawMins > 0 ? Math.min(180, rawMins) : 0;
+        const secs = Number.isFinite(rawSecs) && rawSecs > 0 ? Math.min(59, rawSecs) : 0;
+        const total = mins * 60 + secs;
+
+        if (total <= 0) {
+          showToast("Enter at least 1 second for the countdown");
+          return;
+        }
+
+        setCountdownDurationSeconds(total);
+      }
+
+      /* ===================================================================
+         RENDERERS
+         =================================================================== */
+      function renderFilterBar() {
+        const bar = document.getElementById("skillFilterBar");
+        const overallEl = document.getElementById("overallProgressText");
+        if (!bar) return;
+
+        const totalDrills = getTotalDrillCount();
+        const doneCount = state.completedDrillIds.length;
+        if (overallEl) {
+          overallEl.textContent = doneCount + " / " + totalDrills + " drills completed";
+        }
+
+        const categories = getAllCategories();
+        bar.innerHTML = "";
+
+        categories.forEach(function (cat) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "filter-pill" + (state.selectedCategory === cat ? " is-active" : "");
+          btn.textContent = cat;
+          btn.setAttribute("aria-pressed", state.selectedCategory === cat ? "true" : "false");
+          btn.addEventListener("click", function () {
+            state.selectedCategory = cat;
+            saveState();
+            renderAll();
+          });
+          bar.appendChild(btn);
+        });
+      }
+
+      function renderCharacterSelector() {
+        const container = document.getElementById("characterSelectorBar");
+        if (!container) return;
+
+        container.innerHTML = "";
+        const activeChar = getActiveCharacter();
+
+        CHARACTERS.forEach(function (char) {
+          const isSelected = char.id === activeChar.id;
+          const charDone = char.drills.filter(function (d) {
+            return isDrillCompleted(d.id);
+          }).length;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "char-selector-btn" + (isSelected ? " is-selected" : "");
+          btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+          btn.style.setProperty("--card-bright", char.theme.bright);
+          btn.style.setProperty("--card-soft", char.theme.soft);
+
+          const nameBlock = document.createElement("span");
+          nameBlock.className = "char-name-block";
+          nameBlock.style.setProperty("--name-bg", char.theme.nameBg);
+          nameBlock.style.setProperty("--name-text", char.theme.nameText);
+          nameBlock.textContent = char.name;
+
+          const footer = document.createElement("span");
+          footer.className = "char-card-footer";
+
+          const roleShort = document.createElement("span");
+          roleShort.textContent = char.role.split("/")[0].trim();
+
+          const countEl = document.createElement("span");
+          countEl.className = "char-card-count";
+          countEl.textContent = charDone + "/" + char.drills.length;
+
+          footer.appendChild(roleShort);
+          footer.appendChild(countEl);
+
+          btn.appendChild(nameBlock);
+          btn.appendChild(footer);
+
+          btn.addEventListener("click", function () {
+            state.selectedCharacterId = char.id;
+            saveState();
+            renderAll();
+          });
+
+          container.appendChild(btn);
+        });
+      }
+
+      function renderBlueprint() {
+        const container = document.getElementById("blueprintContainer");
+        if (!container) return;
+
+        const char = getActiveCharacter();
+        applyCharacterTheme(char);
+
+        const doneCount = char.drills.filter(function (d) {
+          return isDrillCompleted(d.id);
+        }).length;
+        const pct = char.drills.length > 0 ? Math.round((doneCount / char.drills.length) * 100) : 0;
+
+        const filteredDrills =
+          state.selectedCategory === "All"
+            ? char.drills
+            : char.drills.filter(function (d) {
+                return d.category === state.selectedCategory;
+              });
+
+        container.innerHTML = "";
+
+        /* Hero Section */
+        const hero = document.createElement("div");
+        hero.className = "hero-block";
+
+        const heroTop = document.createElement("div");
+        heroTop.className = "hero-top";
+
+        const identity = document.createElement("div");
+        identity.className = "hero-identity";
+
+        const heroNameBlock = document.createElement("h2");
+        heroNameBlock.className = "char-name-block char-name-block--hero";
+        heroNameBlock.style.setProperty("--name-bg", char.theme.nameBg);
+        heroNameBlock.style.setProperty("--name-text", char.theme.nameText);
+        heroNameBlock.textContent = char.name;
+
+        const roleTag = document.createElement("span");
+        roleTag.className = "role-tag";
+        roleTag.textContent = char.role;
+
+        identity.appendChild(heroNameBlock);
+        identity.appendChild(roleTag);
+
+        const progressBox = document.createElement("div");
+        progressBox.className = "player-progress-box";
+
+        const progressTrack = document.createElement("div");
+        progressTrack.className = "progress-track";
+
+        const progressFill = document.createElement("div");
+        progressFill.className = "progress-fill";
+        progressFill.style.width = pct + "%";
+        progressTrack.appendChild(progressFill);
+
+        const progressLabel = document.createElement("span");
+        progressLabel.className = "progress-label";
+        progressLabel.textContent = doneCount + "/" + char.drills.length + " (" + pct + "%)";
+
+        progressBox.appendChild(progressTrack);
+        progressBox.appendChild(progressLabel);
+
+        heroTop.appendChild(identity);
+        heroTop.appendChild(progressBox);
+
+        const archetypeP = document.createElement("p");
+        archetypeP.className = "archetype-line";
+        archetypeP.textContent = char.archetype;
+
+        const quoteBlock = document.createElement("blockquote");
+        quoteBlock.className = "ego-quote";
+        quoteBlock.textContent = char.quote;
+
+        hero.appendChild(heroTop);
+        hero.appendChild(archetypeP);
+        hero.appendChild(quoteBlock);
+
+        /* Two-Column Grid */
+        const grid = document.createElement("div");
+        grid.className = "blueprint-grid";
+
+        /* Left Column: Step-by-Step Skill Acquisition Drills */
+        const drillsSection = document.createElement("section");
+        drillsSection.className = "section-box";
+        drillsSection.setAttribute("aria-label", "Signature Skills and Drills");
+
+        const drillsTitle = document.createElement("h3");
+        drillsTitle.className = "section-title";
+        drillsTitle.textContent =
+          state.selectedCategory === "All"
+            ? "Signature Skills & Step-by-Step Drills"
+            : "Signature Skills — " + state.selectedCategory;
+        drillsSection.appendChild(drillsTitle);
+
+        const drillList = document.createElement("div");
+        drillList.className = "drill-list";
+
+        if (filteredDrills.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent =
+            char.name +
+            " does not have a drill tagged under \"" +
+            state.selectedCategory +
+            "\". Switch to \"All\" or pick another character.";
+          drillList.appendChild(empty);
+        } else {
+          filteredDrills.forEach(function (drill) {
+            const checked = isDrillCompleted(drill.id);
+
+            const item = document.createElement("div");
+            item.className = "drill-item" + (checked ? " is-complete" : "");
+
+            const label = document.createElement("label");
+            label.className = "drill-check-label";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "drill-checkbox";
+            checkbox.checked = checked;
+            checkbox.setAttribute("aria-label", "Mark " + drill.skill + " completed");
+            checkbox.addEventListener("change", function () {
+              toggleDrillCompletion(drill.id);
+            });
+
+            const content = document.createElement("div");
+            content.className = "drill-content";
+
+            const headerRow = document.createElement("div");
+            headerRow.className = "drill-header-row";
+
+            const skillName = document.createElement("span");
+            skillName.className = "drill-skill-name";
+            skillName.textContent = drill.skill;
+
+            const catPill = document.createElement("span");
+            catPill.className = "drill-category-pill";
+            catPill.textContent = drill.category;
+
+            headerRow.appendChild(skillName);
+            headerRow.appendChild(catPill);
+
+            const howToP = document.createElement("p");
+            howToP.className = "drill-how-to";
+            howToP.textContent = drill.howTo;
+
+            const soloNote = document.createElement("div");
+            soloNote.className = "drill-solo-note";
+            const soloStrong = document.createElement("strong");
+            soloStrong.textContent = "Solo / Tight-Space: ";
+            soloNote.appendChild(soloStrong);
+            soloNote.appendChild(document.createTextNode(drill.solo));
+
+            content.appendChild(headerRow);
+            content.appendChild(howToP);
+            content.appendChild(soloNote);
+
+            label.appendChild(checkbox);
+            label.appendChild(content);
+            item.appendChild(label);
+            drillList.appendChild(item);
+          });
+        }
+
+        drillsSection.appendChild(drillList);
+
+        /* Right Column: Focus Areas, Solo Plan, Mastery Cues & Weekly Cadence */
+        const rightCol = document.createElement("div");
+
+        const focusBox = document.createElement("section");
+        focusBox.className = "section-box";
+        focusBox.setAttribute("aria-label", "Focus Areas");
+
+        const focusTitle = document.createElement("h3");
+        focusTitle.className = "section-title";
+        focusTitle.textContent = "What to Focus On";
+
+        const cueList = document.createElement("ul");
+        cueList.className = "cue-list";
+
+        char.focusAreas.forEach(function (area) {
+          const li = document.createElement("li");
+          li.className = "cue-item";
+
+          const strong = document.createElement("strong");
+          strong.textContent = area.title;
+
+          li.appendChild(strong);
+          li.appendChild(document.createTextNode(area.detail));
+          cueList.appendChild(li);
+        });
+
+        focusBox.appendChild(focusTitle);
+        focusBox.appendChild(cueList);
+
+        const soloBox = document.createElement("section");
+        soloBox.className = "section-box";
+        soloBox.setAttribute("aria-label", "Solo and Tight-Space Adaptation");
+
+        const soloTitle = document.createElement("h3");
+        soloTitle.className = "section-title";
+        soloTitle.textContent = "Solo & Tight-Space Adaptation";
+
+        const soloP = document.createElement("p");
+        soloP.className = "info-paragraph";
+        soloP.textContent = char.soloAdaptation;
+
+        soloBox.appendChild(soloTitle);
+        soloBox.appendChild(soloP);
+
+        const masteryBox = document.createElement("section");
+        masteryBox.className = "section-box";
+        masteryBox.setAttribute("aria-label", "Mastery Cues and Weekly Cadence");
+
+        const masteryTitle = document.createElement("h3");
+        masteryTitle.className = "section-title";
+        masteryTitle.textContent = "Mastery Cues & Weekly Cadence";
+
+        const cuesP = document.createElement("p");
+        cuesP.className = "info-paragraph";
+        cuesP.style.marginBottom = "8px";
+        const cuesLabel = document.createElement("strong");
+        cuesLabel.textContent = "Mastery Cues: ";
+        cuesP.appendChild(cuesLabel);
+        cuesP.appendChild(document.createTextNode(char.masteryCues));
+
+        const cadenceP = document.createElement("p");
+        cadenceP.className = "info-paragraph";
+        const cadenceLabel = document.createElement("strong");
+        cadenceLabel.textContent = "Weekly Cadence: ";
+        cadenceP.appendChild(cadenceLabel);
+        cadenceP.appendChild(document.createTextNode(char.cadence));
+
+        masteryBox.appendChild(masteryTitle);
+        masteryBox.appendChild(cuesP);
+        masteryBox.appendChild(cadenceP);
+
+        rightCol.appendChild(focusBox);
+        rightCol.appendChild(soloBox);
+        rightCol.appendChild(masteryBox);
+
+        grid.appendChild(drillsSection);
+        grid.appendChild(rightCol);
+
+        container.appendChild(hero);
+        container.appendChild(grid);
+      }
+
+      function renderAll() {
+        try {
+          renderFilterBar();
+          renderCharacterSelector();
+          renderBlueprint();
+          renderTimer();
+        } catch (err) {
+          const container = document.getElementById("blueprintContainer");
+          if (container) {
+            container.innerHTML =
+              '<div class="empty-state">Unable to render training view. Please reload the page.</div>';
+          }
+        }
+      }
+
+      function initApp() {
+        try {
+          loadSavedState();
+          syncCustomInputsFromInitial();
+
+          const toggleBtn = document.getElementById("timerToggleBtn");
+          const resetBtn = document.getElementById("timerResetBtn");
+          const applyCustomBtn = document.getElementById("applyCustomTimeBtn");
+          const minInput = document.getElementById("customMinutesInput");
+          const secInput = document.getElementById("customSecondsInput");
+          const presetButtons = document.querySelectorAll(".preset-btn");
+
+          if (toggleBtn) {
+            toggleBtn.addEventListener("click", toggleTimer);
+          }
+          if (resetBtn) {
+            resetBtn.addEventListener("click", resetTimer);
+          }
+          if (applyCustomBtn) {
+            applyCustomBtn.addEventListener("click", applyCustomTime);
+          }
+          [minInput, secInput].forEach(function (inp) {
+            if (inp) {
+              inp.addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  applyCustomTime();
+                }
+              });
+            }
+          });
+          presetButtons.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const mins = Number(btn.getAttribute("data-minutes"));
+              if (Number.isFinite(mins) && mins > 0) {
+                setCountdownDurationSeconds(mins * 60);
+              }
+            });
+          });
+
+          renderAll();
+        } catch (err) {
+          renderAll();
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
